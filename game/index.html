@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Golden Labyrinth — A Maze of Light &amp; Shadow</title>
+<style>
+  :root{
+    --bg:#07140e; --bg2:#0b2016; --panel:#0e2a1c; --panel2:#123524;
+    --gold:#d4af37; --gold2:#f3d97b; --gold-dim:#8a7226;
+    --ink:#f2ead2; --muted:#a9bfa9; --line:#1f4a32;
+    --gem:#4fe3c1; --danger:#e0654f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(1100px 650px at 18% -10%, #16402a 0%, transparent 60%),
+      radial-gradient(900px 600px at 105% 110%, #123a26 0%, transparent 55%),
+      linear-gradient(160deg, var(--bg2), var(--bg) 70%);
+    color:var(--ink); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+    padding:18px 14px 26px; overflow-x:hidden;
+  }
+  header{text-align:center; margin-bottom:14px;}
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(30px,4.6vw,52px); letter-spacing:.14em; font-weight:700;
+    text-transform:uppercase;
+    background:linear-gradient(180deg,#fff3c4 0%,var(--gold2) 38%,var(--gold) 62%,#9a7b24 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subtitle{color:var(--muted); letter-spacing:.32em; text-transform:uppercase; font-size:11px; margin-top:5px;}
+  .rule{display:flex; align-items:center; gap:12px; justify-content:center; margin-top:11px;}
+  .rule::before,.rule::after{content:""; height:1px; width:min(220px,28vw);
+    background:linear-gradient(90deg,transparent,var(--gold-dim));}
+  .rule::after{background:linear-gradient(90deg,var(--gold-dim),transparent);}
+  .rule span{color:var(--gold); font-size:14px;}
+  main{display:flex; gap:18px; align-items:stretch; justify-content:center; flex-wrap:wrap; width:100%; max-width:1120px;}
+  .board-wrap{position:relative; flex:0 1 640px; min-width:300px;}
+  canvas#board{
+    display:block; width:100%; height:auto; border-radius:14px;
+    background:#081a10; border:1px solid rgba(212,175,55,.35);
+    box-shadow:0 24px 60px rgba(0,0,0,.55), 0 0 0 6px rgba(212,175,55,.05), 0 0 44px rgba(212,175,55,.12);
+    touch-action:none; cursor:pointer;
+  }
+  .overlay{
+    position:absolute; inset:0; border-radius:14px; z-index:5;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; padding:28px;
+    background:radial-gradient(600px 420px at 50% 38%, rgba(18,53,36,.92), rgba(5,16,10,.96));
+    backdrop-filter:blur(2px);
+  }
+  .overlay.hidden{display:none;}
+  .overlay .crest{font-size:52px; filter:drop-shadow(0 0 18px rgba(212,175,55,.65));}
+  .overlay h2{
+    font-family:Georgia,serif; font-size:clamp(26px,4vw,40px); letter-spacing:.1em;
+    text-transform:uppercase; color:var(--gold2); margin:10px 0 8px;
+  }
+  .overlay p{color:var(--ink); max-width:440px; line-height:1.55; font-size:15px;}
+  .overlay .keys{margin:16px 0 4px; color:var(--muted); font-size:13px; line-height:2;}
+  kbd{
+    background:var(--panel2); border:1px solid var(--line); border-bottom-width:3px;
+    border-radius:6px; padding:1px 7px; font-family:inherit; color:var(--gold2); font-size:12px;
+  }
+  .bigbtn{
+    margin-top:20px; cursor:pointer; border:0; border-radius:999px;
+    padding:14px 38px; font-size:17px; font-weight:700; letter-spacing:.06em;
+    color:#241a02; background:linear-gradient(180deg,#ffeeb0,var(--gold) 60%,#a9832a);
+    box-shadow:0 10px 26px rgba(212,175,55,.35), inset 0 1px 0 #fff8dc;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .bigbtn:hover{transform:translateY(-2px); box-shadow:0 14px 32px rgba(212,175,55,.45), inset 0 1px 0 #fff8dc;}
+  .win-stats{display:flex; gap:26px; margin-top:18px; flex-wrap:wrap; justify-content:center;}
+  .win-stats div{display:flex; flex-direction:column; gap:2px;}
+  .win-stats b{font-size:26px; color:var(--gold2); font-variant-numeric:tabular-nums;}
+  .win-stats span{font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted);}
+  aside{flex:0 1 300px; min-width:260px; display:flex; flex-direction:column; gap:14px;}
+  .card{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:14px; padding:16px 18px;
+    box-shadow:0 14px 34px rgba(0,0,0,.4);
+  }
+  .card h3{font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--gold); margin-bottom:12px;}
+  .hud{display:grid; grid-template-columns:1fr 1fr; gap:12px 10px;}
+  .hud .cell b{display:block; font-size:24px; color:var(--ink); font-variant-numeric:tabular-nums; line-height:1.1;}
+  .hud .cell span{font-size:10px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted);}
+  .quest{display:flex; flex-direction:column; gap:9px; font-size:14px;}
+  .quest div{display:flex; align-items:center; gap:10px; color:var(--ink);}
+  .quest .dot{
+    width:26px; height:26px; flex:0 0 26px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:13px;
+    background:rgba(212,175,55,.12); border:1px solid rgba(212,175,55,.4);
+  }
+  .quest div.done{color:var(--muted); text-decoration:line-through;}
+  .quest div.done .dot{background:rgba(79,227,193,.15); border-color:rgba(79,227,193,.55);}
+  canvas#minimap{display:block; width:100%; height:auto; border-radius:9px; background:#06150c; border:1px solid rgba(212,175,55,.2);}
+  .map-note{font-size:11px; color:var(--muted); margin-top:8px; letter-spacing:.04em; line-height:1.6;}
+  .controls{display:flex; flex-wrap:wrap; gap:8px;}
+  .ctl{
+    cursor:pointer; border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:999px; padding:8px 14px; font-size:13px; transition:border-color .12s, background .12s;
+  }
+  .ctl:hover{border-color:var(--gold-dim);}
+  .ctl.on{border-color:var(--gold); color:var(--gold2);}
+  #flash{
+    min-height:22px; text-align:center; margin-top:14px; font-size:15px;
+    color:var(--gold2); letter-spacing:.04em; transition:opacity .3s;
+  }
+  .dpad{display:none; margin:16px auto 0; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(3,58px); gap:6px; justify-content:center;}
+  .dpad button{
+    border:1px solid var(--line); background:var(--panel2); color:var(--gold2);
+    border-radius:14px; font-size:22px; cursor:pointer; touch-action:none;
+  }
+  .dpad .spacer{visibility:hidden;}
+  @media (pointer:coarse){ .dpad{display:grid;} }
+  footer{margin-top:20px; color:var(--muted); font-size:12px; letter-spacing:.08em; text-align:center; line-height:1.8;}
+</style>
+</head>
+<body>
+<header>
+  <h1>The Golden Labyrinth</h1>
+  <div class="subtitle">Find the key &middot; Gather the gems &middot; Escape through the golden portal</div>
+  <div class="rule"><span>&#10022;</span></div>
+</header>
+
+<main>
+  <div class="board-wrap">
+    <canvas id="board" width="640" height="640"></canvas>
+
+    <div class="overlay" id="menuScreen">
+      <div class="crest">&#128273;</div>
+      <h2>Enter the Labyrinth</h2>
+      <p>Every level is a new maze, larger than the last. Claim the
+         <b style="color:var(--gold2)">Golden Key</b>, gather the scattered gems,
+         and escape through the golden portal before the clock shames you.</p>
+      <div class="keys">
+        <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd> or
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move &middot; click a direction to step<br>
+        Hold a key to keep walking &middot; <kbd>P</kbd> pauses &middot; <kbd>R</kbd> restarts the level
+      </div>
+      <button class="bigbtn" id="startBtn">Begin the Descent</button>
+    </div>
+
+    <div class="overlay hidden" id="winScreen">
+      <div class="crest">&#10024;</div>
+      <h2 id="winTitle">You Escaped!</h2>
+      <p id="winText">The portal closes behind you in a shower of golden sparks.</p>
+      <div class="win-stats">
+        <div><b id="winTime">0:00.0</b><span>Time</span></div>
+        <div><b id="winSteps">0</b><span>Steps</span></div>
+        <div><b id="winGems">0</b><span>Gems</span></div>
+        <div><b id="winScore">0</b><span>Score</span></div>
+      </div>
+      <button class="bigbtn" id="nextBtn">Next Level &rarr;</button>
+    </div>
+
+    <div class="overlay hidden" id="pauseScreen">
+      <div class="crest">&#9208;</div>
+      <h2>Paused</h2>
+      <p>The labyrinth waits, patient as stone.</p>
+      <button class="bigbtn" id="resumeBtn">Resume</button>
+    </div>
+
+    <div class="dpad" aria-hidden="true">
+      <span class="spacer"></span><button data-dir="0,-1">&#9650;</button><span class="spacer"></span>
+      <button data-dir="-1,0">&#9664;</button><span class="spacer"></span><button data-dir="1,0">&#9654;</button>
+      <span class="spacer"></span><button data-dir="0,1">&#9660;</button><span class="spacer"></span>
+    </div>
+    <div id="flash"></div>
+  </div>
+
+  <aside>
+    <section class="card">
+      <h3>The Run</h3>
+      <div class="hud">
+        <div class="cell"><b id="hudTime">0:00.0</b><span>Time</span></div>
+        <div class="cell"><b id="hudSteps">0</b><span>Steps</span></div>
+        <div class="cell"><b id="hudLevel">1</b><span>Level</span></div>
+        <div class="cell"><b id="hudGems">0 / 0</b><span>Gems</span></div>
+        <div class="cell"><b id="hudScore">0</b><span>Score</span></div>
+        <div class="cell"><b id="hudBest">&mdash;</b><span>Best time</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>The Quest</h3>
+      <div class="quest">
+        <div id="questKey"><span class="dot">&#128273;</span>Find the Golden Key</div>
+        <div id="questGems"><span class="dot">&#128142;</span>Gather the gems</div>
+        <div id="questExit"><span class="dot">&#10022;</span>Escape through the golden portal</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>&#128506; Explorer's Map</h3>
+      <canvas id="minimap" width="260" height="260"></canvas>
+      <div class="map-note">The map fills in as you explore.
+        <span style="color:var(--gold2)">&#9679;</span> you &nbsp;
+        <span style="color:var(--gem)">&#9679;</span> gems &nbsp;
+        <span style="color:#ffe98a">&#9679;</span> portal</div>
+    </section>
+
+    <section class="card">
+      <h3>Controls</h3>
+      <div class="controls">
+        <button class="ctl" id="newBtn">&#8635; New maze</button>
+        <button class="ctl" id="pauseBtn">&#9208; Pause</button>
+        <button class="ctl on" id="fogBtn">&#127787; Fog: on</button>
+        <button class="ctl on" id="soundBtn">&#128266; Sound: on</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<footer>Arrow keys / WASD / click to move &middot; every level is a new, larger labyrinth &middot; beat your best time</footer>
+
+<script>
+"use strict";
+/* The Golden Labyrinth — a self-contained maze game.
+   Procedural mazes (recursive backtracker with braiding), fog of war,
+   an explorer's map that fills as you walk, a golden key, gems,
+   a sealed portal, timed + counted runs, levels, synthesized sound. */
+
+const $ = id => document.getElementById(id);
+const board = $("board"), ctx = board.getContext("2d");
+const mini = $("minimap"), mctx = mini.getContext("2d");
+const params = new URLSearchParams(location.search);
+
+/* ---------- seeded randomness (shareable / reproducible mazes) ---------- */
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+let rng = Math.random;
+
+/* ---------- synthesized sound, no audio files ---------- */
+let audioCtx = null, muted = false;
+function beep(freq, dur, type, vol, slideTo){
+  if (muted) return;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol || 0.08, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){ /* audio unavailable: the game stays silent */ }
+}
+const sfx = {
+  step(){ beep(196 + Math.random()*40, 0.05, "triangle", 0.025); },
+  bump(){ beep(92, 0.09, "square", 0.035, 64); },
+  gem(){ beep(880, 0.14, "sine", 0.09); setTimeout(()=>beep(1318, 0.2, "sine", 0.09), 70); },
+  key(){ [659, 880, 1108].forEach((f,i)=>setTimeout(()=>beep(f, 0.22, "triangle", 0.1), i*95)); },
+  sealed(){ beep(220, 0.18, "sawtooth", 0.05, 164); },
+  win(){ [523, 659, 784, 1046, 1318].forEach((f,i)=>setTimeout(()=>beep(f, 0.34, "triangle", 0.11), i*120)); }
+};
+
+/* ---------- maze generation ---------- */
+/* walls[y][x] is a bitmask: 1 north, 2 east, 4 south, 8 west. */
+const DIRS = [
+  {dx:0, dy:-1, bit:1, opp:4},
+  {dx:1, dy:0,  bit:2, opp:8},
+  {dx:0, dy:1,  bit:4, opp:1},
+  {dx:-1, dy:0, bit:8, opp:2}
+];
+
+function generateMaze(cols, rows){
+  const walls = Array.from({length:rows}, () => new Array(cols).fill(15));
+  const seen = Array.from({length:rows}, () => new Array(cols).fill(false));
+  const stack = [[0,0]];
+  seen[0][0] = true;
+  while (stack.length){
+    const [x,y] = stack[stack.length - 1];
+    const options = DIRS.filter(d => {
+      const nx = x + d.dx, ny = y + d.dy;
+      return nx >= 0 && ny >= 0 && nx < cols && ny < rows && !seen[ny][nx];
+    });
+    if (!options.length){ stack.pop(); continue; }
+    const d = options[(rng() * options.length) | 0];
+    const nx = x + d.dx, ny = y + d.dy;
+    walls[y][x] &= ~d.bit;
+    walls[ny][nx] &= ~d.opp;
+    seen[ny][nx] = true;
+    stack.push([nx,ny]);
+  }
+  /* Braiding: knock out a few extra walls so loops reward exploration
+     instead of pure backtracking. */
+  const braids = Math.floor(cols * rows * 0.045);
+  for (let i = 0; i < braids; i++){
+    const x = (rng() * cols) | 0, y = (rng() * rows) | 0;
+    const d = DIRS[(rng() * 4) | 0];
+    const nx = x + d.dx, ny = y + d.dy;
+    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+    walls[y][x] &= ~d.bit;
+    walls[ny][nx] &= ~d.opp;
+  }
+  return walls;
+}
+
+function distancesFrom(walls, cols, rows, sx, sy){
+  const dist = new Array(cols * rows).fill(-1);
+  const queue = [[sx,sy]];
+  dist[sy * cols + sx] = 0;
+  for (let head = 0; head < queue.length; head++){
+    const [x,y] = queue[head];
+    for (const d of DIRS){
+      if (walls[y][x] & d.bit) continue;
+      const nx = x + d.dx, ny = y + d.dy;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      if (dist[ny * cols + nx] !== -1) continue;
+      dist[ny * cols + nx] = dist[y * cols + x] + 1;
+      queue.push([nx,ny]);
+    }
+  }
+  return dist;
+}
+
+function openNeighbours(walls, cols, rows, x, y){
+  let n = 0;
+  for (const d of DIRS) if (!(walls[y][x] & d.bit)) n++;
+  return n;
+}
+
+/* ---------- game state ---------- */
+const G = {
+  state:"menu",            /* menu | playing | paused | won */
+  level:1, cols:15, rows:15, walls:null,
+  px:0, py:0,              /* logical cell */
+  rx:0, ry:0,              /* rendered position, eases toward the cell */
+  exit:{x:0,y:0}, keyPos:null, hasKey:false,
+  gems:new Map(), gemsTaken:0, gemsTotal:0,
+  explored:new Set(), fog:true,
+  steps:0, score:0, startedAt:0, elapsed:0, running:false,
+  particles:[], trail:[], bump:0, bumpDir:{x:0,y:0}
+};
+
+function levelSize(level){ return Math.min(15 + (level - 1) * 4, 39); }
+
+function newLevel(level){
+  G.level = level;
+  G.cols = G.rows = levelSize(level);
+  const seedParam = params.get("seed");
+  if (seedParam !== null) rng = mulberry32((parseInt(seedParam, 10) || 1) * 1000 + level);
+  else rng = Math.random;
+
+  G.walls = generateMaze(G.cols, G.rows);
+  G.px = 0; G.py = 0; G.rx = 0; G.ry = 0;
+  G.steps = 0; G.elapsed = 0; G.startedAt = 0; G.running = false;
+  G.hasKey = false; G.particles = []; G.trail = [];
+  G.explored = new Set();
+
+  const dist = distancesFrom(G.walls, G.cols, G.rows, 0, 0);
+  /* The portal waits in the farthest reachable cell. */
+  let far = 0;
+  for (let i = 0; i < dist.length; i++) if (dist[i] > dist[far]) far = i;
+  G.exit = {x: far % G.cols, y: (far / G.cols) | 0};
+
+  /* Candidate treasure cells, farthest first, lightly shuffled. */
+  const cells = [];
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++){
+    if ((x === 0 && y === 0) || (x === G.exit.x && y === G.exit.y)) continue;
+    cells.push({x, y, dist:dist[y * G.cols + x],
+                dead: openNeighbours(G.walls, G.cols, G.rows, x, y) === 1});
+  }
+  cells.sort((a,b) => (b.dist + rng()*6) - (a.dist + rng()*6));
+
+  /* The key hides in a distant dead end when one exists. */
+  const keySpot = cells.filter(c => c.dead && c.dist > G.cols * 0.7)[0] || cells[0];
+  G.keyPos = {x:keySpot.x, y:keySpot.y};
+
+  G.gems = new Map();
+  const gemCount = Math.min(5 + level * 2, 16);
+  for (const c of cells){
+    if (G.gems.size >= gemCount) break;
+    if (c.x === G.keyPos.x && c.y === G.keyPos.y) continue;
+    let tooClose = false;
+    for (const k of G.gems.keys()){
+      const [gx,gy] = k.split(",").map(Number);
+      if (Math.abs(gx - c.x) + Math.abs(gy - c.y) < 3){ tooClose = true; break; }
+    }
+    if (!tooClose) G.gems.set(c.x + "," + c.y, true);
+  }
+  G.gemsTaken = 0;
+  G.gemsTotal = G.gems.size;
+
+  revealAround(0, 0);
+  updateHUD();
+}
+
+/* Fog of war: you see your cell and the corridors opening from it. */
+function revealAround(x, y){
+  G.explored.add(x + "," + y);
+  for (const d of DIRS){
+    if (G.walls[y][x] & d.bit) continue;
+    const nx = x + d.dx, ny = y + d.dy;
+    G.explored.add(nx + "," + ny);
+    if (!(G.walls[ny][nx] & d.bit)){
+      const fx = nx + d.dx, fy = ny + d.dy;
+      if (fx >= 0 && fy >= 0 && fx < G.cols && fy < G.rows) G.explored.add(fx + "," + fy);
+    }
+  }
+}
+
+/* ---------- movement ---------- */
+function tryMove(dx, dy){
+  if (G.state !== "playing") return;
+  const d = DIRS.find(v => v.dx === dx && v.dy === dy);
+  if (!d) return;
+  if (G.walls[G.py][G.px] & d.bit){
+    G.bump = performance.now(); G.bumpDir = {x:dx, y:dy};
+    sfx.bump();
+    return;
+  }
+  const nx = G.px + dx, ny = G.py + dy;
+  if (nx === G.exit.x && ny === G.exit.y && !G.hasKey){
+    flash("The portal is sealed — find the Golden Key first!");
+    sfx.sealed();
+    G.bump = performance.now(); G.bumpDir = {x:dx, y:dy};
+    return;
+  }
+  if (!G.running){ G.running = true; G.startedAt = performance.now() - G.elapsed; }
+  G.px = nx; G.py = ny; G.steps++;
+  G.trail.push({x:nx, y:ny, at:performance.now()});
+  if (G.trail.length > 90) G.trail.shift();
+  revealAround(nx, ny);
+  sfx.step();
+  collectAt(nx, ny);
+  if (nx === G.exit.x && ny === G.exit.y && G.hasKey) winLevel();
+  updateHUD();
+}
+
+function collectAt(x, y){
+  const key = x + "," + y;
+  if (G.gems.has(key)){
+    G.gems.delete(key);
+    G.gemsTaken++; G.score += 100;
+    burst(x, y, "#4fe3c1", 16);
+    sfx.gem();
+    flash("Gem gathered  " + G.gemsTaken + " / " + G.gemsTotal);
+  }
+  if (G.keyPos && x === G.keyPos.x && y === G.keyPos.y && !G.hasKey){
+    G.hasKey = true; G.score += 250;
+    burst(x, y, "#f3d97b", 30);
+    sfx.key();
+    flash("Golden Key claimed! The portal is open ✦");
+  }
+}
+
+function burst(cx, cy, colour, count){
+  for (let i = 0; i < count; i++){
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.4 + Math.random() * 1.6;
+    G.particles.push({
+      x:cx + 0.5, y:cy + 0.5,
+      vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 0.5,
+      born:performance.now(), life:650 + Math.random() * 550,
+      colour, size:1.6 + Math.random() * 2.6
+    });
+  }
+}
+
+function winLevel(){
+  G.state = "won";
+  G.elapsed = performance.now() - G.startedAt;
+  G.running = false;
+  const timeBonus = Math.max(0, 2000 - Math.floor(G.elapsed / 100));
+  G.score += 500 + timeBonus;
+  burst(G.exit.x, G.exit.y, "#ffe98a", 70);
+  burst(G.exit.x, G.exit.y, "#4fe3c1", 40);
+  sfx.win();
+  const bestKey = "golden-labyrinth-best-" + G.level;
+  let prev = 0;
+  try{ prev = parseFloat(localStorage.getItem(bestKey) || "0"); }catch(e){}
+  const isBest = !prev || G.elapsed < prev;
+  if (isBest){ try{ localStorage.setItem(bestKey, String(G.elapsed)); }catch(e){} }
+  $("winTitle").textContent = isBest ? "New Best Time!" : "You Escaped!";
+  $("winText").textContent =
+    "Level " + G.level + " cleared — the portal closes behind you in a shower of golden sparks.";
+  $("winTime").textContent = fmtTime(G.elapsed);
+  $("winSteps").textContent = G.steps;
+  $("winGems").textContent = G.gemsTaken + " / " + G.gemsTotal;
+  $("winScore").textContent = G.score.toLocaleString();
+  setTimeout(() => $("winScreen").classList.remove("hidden"), 650);
+  updateHUD();
+}
+
+/* ---------- HUD ---------- */
+function fmtTime(ms){
+  const tenths = Math.floor(ms / 100);
+  const m = Math.floor(tenths / 600);
+  const s = Math.floor((tenths % 600) / 10);
+  return m + ":" + String(s).padStart(2, "0") + "." + (tenths % 10);
+}
+function updateHUD(){
+  $("hudTime").textContent = fmtTime(G.running ? performance.now() - G.startedAt : G.elapsed);
+  $("hudSteps").textContent = G.steps;
+  $("hudLevel").textContent = G.level;
+  $("hudGems").textContent = G.gemsTaken + " / " + G.gemsTotal;
+  $("hudScore").textContent = G.score.toLocaleString();
+  let best = 0;
+  try{ best = parseFloat(localStorage.getItem("golden-labyrinth-best-" + G.level) || "0"); }catch(e){}
+  $("hudBest").textContent = best ? fmtTime(best) : "—";
+  $("questKey").className = G.hasKey ? "done" : "";
+  $("questGems").className = (G.gemsTotal && G.gemsTaken === G.gemsTotal) ? "done" : "";
+  $("questExit").className = G.state === "won" ? "done" : "";
+}
+let flashTimer = 0;
+function flash(text){
+  const el = $("flash");
+  el.textContent = text;
+  el.style.opacity = "1";
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { el.style.opacity = "0.35"; }, 2600);
+}
+
+/* ---------- drawing ---------- */
+function cellKnown(x, y){
+  return !G.fog || G.explored.has(x + "," + y);
+}
+
+function draw(now){
+  const size = board.width;
+  const cell = size / G.cols;
+  ctx.clearRect(0, 0, size, size);
+
+  /* floor: a soft radial glow centred on the explorer */
+  const px = (G.rx + 0.5) * cell, py = (G.ry + 0.5) * cell;
+  const grad = ctx.createRadialGradient(px, py, cell * 0.5, px, py, size * 0.72);
+  grad.addColorStop(0, "#143d27");
+  grad.addColorStop(0.55, "#0d2a1a");
+  grad.addColorStop(1, "#06150c");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  /* explored floor tiles, chequered like worn stone */
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++){
+    if (!cellKnown(x, y)) continue;
+    if ((x + y) % 2 === 0){
+      ctx.fillStyle = "rgba(255,240,200,0.045)";
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+  }
+
+  /* the golden thread of your trail */
+  const nowMs = performance.now();
+  for (const t of G.trail){
+    const age = (nowMs - t.at) / 9000;
+    if (age >= 1) continue;
+    ctx.fillStyle = "rgba(212,175,55," + (0.16 * (1 - age)).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.arc((t.x + 0.5) * cell, (t.y + 0.5) * cell, cell * 0.13, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawPortal(now, cell);
+
+  for (const k of G.gems.keys()){
+    const [x,y] = k.split(",").map(Number);
+    if (cellKnown(x, y)) drawGem(x, y, now, cell);
+  }
+  if (G.keyPos && !G.hasKey && cellKnown(G.keyPos.x, G.keyPos.y)) drawKey(now, cell);
+
+  drawWalls(cell);
+  drawPlayer(now, cell);
+  drawParticles(nowMs, cell);
+
+  if (G.fog) drawFog(cell);
+  drawMinimap(now);
+}
+
+function drawWalls(cell){
+  ctx.lineCap = "round";
+  const passes = [
+    {width:Math.max(3, cell * 0.17), style:"rgba(212,175,55,0.20)"},
+    {width:Math.max(2, cell * 0.10), style:"#d4af37"},
+    {width:Math.max(1, cell * 0.045), style:"#ffeeb0"}
+  ];
+  for (const pass of passes){
+    ctx.strokeStyle = pass.style;
+    ctx.lineWidth = pass.width;
+    ctx.beginPath();
+    for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++){
+      if (!cellKnown(x, y)) continue;
+      const w = G.walls[y][x];
+      const x0 = x * cell, y0 = y * cell, x1 = x0 + cell, y1 = y0 + cell;
+      if (w & 1){ ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); }
+      if (w & 8){ ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); }
+      if (y === G.rows - 1 && (w & 4)){ ctx.moveTo(x0, y1); ctx.lineTo(x1, y1); }
+      if (x === G.cols - 1 && (w & 2)){ ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); }
+    }
+    ctx.stroke();
+  }
+}
+
+function drawPortal(now, cell){
+  const cx = (G.exit.x + 0.5) * cell, cy = (G.exit.y + 0.5) * cell;
+  const known = cellKnown(G.exit.x, G.exit.y);
+  const pulse = 0.5 + 0.5 * Math.sin(now / 420);
+  const r = cell * (0.30 + 0.05 * pulse);
+  ctx.save();
+  ctx.globalAlpha = known ? 1 : 0.35;
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.9);
+  g.addColorStop(0, "rgba(255,238,176,0.95)");
+  g.addColorStop(0.45, "rgba(212,175,55,0.55)");
+  g.addColorStop(1, "rgba(212,175,55,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#ffe98a";
+  ctx.lineWidth = Math.max(1.6, cell * 0.07);
+  ctx.beginPath(); ctx.arc(cx, cy, r, now / 900, now / 900 + Math.PI * 1.55); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r * 0.68, -now / 700, -now / 700 + Math.PI * 1.3); ctx.stroke();
+  ctx.fillStyle = "#fff6d8";
+  ctx.font = Math.max(11, cell * 0.42) + "px Georgia, serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(G.hasKey ? "✦" : "🔒", cx, cy + 1);
+  ctx.restore();
+}
+
+function drawGem(x, y, now, cell){
+  const cx = (x + 0.5) * cell;
+  const cy = (y + 0.5) * cell + Math.sin(now / 380 + x * 1.7 + y) * cell * 0.05;
+  const r = cell * 0.20;
+  ctx.save();
+  ctx.shadowColor = "rgba(79,227,193,0.8)";
+  ctx.shadowBlur = cell * 0.35;
+  ctx.fillStyle = "#4fe3c1";
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r * 0.78, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r * 0.78, cy);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r * 0.4, cy - r * 0.1);
+  ctx.lineTo(cx - r * 0.4, cy - r * 0.1);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawKey(now, cell){
+  const cx = (G.keyPos.x + 0.5) * cell;
+  const cy = (G.keyPos.y + 0.5) * cell + Math.sin(now / 360) * cell * 0.06;
+  ctx.save();
+  ctx.shadowColor = "rgba(243,217,123,0.9)";
+  ctx.shadowBlur = cell * 0.45;
+  ctx.font = Math.max(14, cell * 0.62) + "px serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("🔑", cx, cy);
+  ctx.restore();
+}
+
+function drawPlayer(now, cell){
+  let bx = 0, by = 0;
+  const bumpAge = performance.now() - G.bump;
+  if (bumpAge < 160){
+    const k = Math.sin(bumpAge / 160 * Math.PI) * cell * 0.10;
+    bx = G.bumpDir.x * k; by = G.bumpDir.y * k;
+  }
+  const cx = (G.rx + 0.5) * cell + bx;
+  const cy = (G.ry + 0.5) * cell + by + Math.sin(now / 300) * cell * 0.02;
+  const r = cell * 0.30;
+  ctx.save();
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6);
+  halo.addColorStop(0, "rgba(255,238,176,0.5)");
+  halo.addColorStop(1, "rgba(255,238,176,0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(cx, cy, r * 2.6, 0, Math.PI * 2); ctx.fill();
+  const body = ctx.createRadialGradient(cx - r*0.35, cy - r*0.4, r*0.2, cx, cy, r);
+  body.addColorStop(0, "#fff3c4");
+  body.addColorStop(0.55, "#f3d97b");
+  body.addColorStop(1, "#a9832a");
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#6e5514";
+  ctx.lineWidth = Math.max(1.2, cell * 0.05);
+  ctx.stroke();
+  /* a little explorer's face */
+  ctx.fillStyle = "#3a2c05";
+  ctx.beginPath(); ctx.arc(cx - r*0.34, cy - r*0.12, r*0.11, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + r*0.34, cy - r*0.12, r*0.11, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "#3a2c05";
+  ctx.lineWidth = Math.max(1.2, r * 0.09);
+  ctx.beginPath(); ctx.arc(cx, cy + r*0.08, r*0.42, Math.PI*0.2, Math.PI*0.8); ctx.stroke();
+  if (G.hasKey){
+    ctx.font = Math.max(11, cell * 0.4) + "px serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("🔑", cx + r * 0.95, cy - r * 0.85);
+  }
+  ctx.restore();
+}
+
+function drawParticles(nowMs, cell){
+  G.particles = G.particles.filter(p => nowMs - p.born < p.life);
+  for (const p of G.particles){
+    const t = (nowMs - p.born) / 1000;
+    const x = (p.x + p.vx * t) * cell;
+    const y = (p.y + p.vy * t + 1.4 * t * t) * cell;
+    const fade = 1 - (nowMs - p.born) / p.life;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.fillStyle = p.colour;
+    ctx.beginPath(); ctx.arc(x, y, p.size, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawFog(cell){
+  /* Darkness over everything unexplored, soft at the edges. */
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++){
+    if (G.explored.has(x + "," + y)) continue;
+    let near = false;
+    for (const d of DIRS){
+      if (G.explored.has((x + d.dx) + "," + (y + d.dy))){ near = true; break; }
+    }
+    ctx.fillStyle = near ? "rgba(3,10,6,0.72)" : "rgba(3,10,6,0.94)";
+    ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
+  }
+}
+
+function drawMinimap(now){
+  const size = mini.width;
+  const cell = size / G.cols;
+  mctx.clearRect(0, 0, size, size);
+  mctx.fillStyle = "#06150c";
+  mctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++){
+    if (!cellKnown(x, y)) continue;
+    mctx.fillStyle = (x + y) % 2 ? "rgba(212,175,55,0.10)" : "rgba(212,175,55,0.16)";
+    mctx.fillRect(x * cell, y * cell, cell, cell);
+  }
+  mctx.strokeStyle = "rgba(212,175,55,0.75)";
+  mctx.lineWidth = Math.max(1, cell * 0.14);
+  mctx.beginPath();
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++){
+    if (!cellKnown(x, y)) continue;
+    const w = G.walls[y][x];
+    const x0 = x * cell, y0 = y * cell, x1 = x0 + cell, y1 = y0 + cell;
+    if (w & 1){ mctx.moveTo(x0, y0); mctx.lineTo(x1, y0); }
+    if (w & 8){ mctx.moveTo(x0, y0); mctx.lineTo(x0, y1); }
+    if (y === G.rows - 1 && (w & 4)){ mctx.moveTo(x0, y1); mctx.lineTo(x1, y1); }
+    if (x === G.cols - 1 && (w & 2)){ mctx.moveTo(x1, y0); mctx.lineTo(x1, y1); }
+  }
+  mctx.stroke();
+
+  for (const k of G.gems.keys()){
+    const [x,y] = k.split(",").map(Number);
+    if (!cellKnown(x, y)) continue;
+    mctx.fillStyle = "#4fe3c1";
+    mctx.beginPath();
+    mctx.arc((x + 0.5) * cell, (y + 0.5) * cell, Math.max(2, cell * 0.2), 0, Math.PI * 2);
+    mctx.fill();
+  }
+  if (G.keyPos && !G.hasKey && cellKnown(G.keyPos.x, G.keyPos.y)){
+    mctx.fillStyle = "#f3d97b";
+    mctx.beginPath();
+    mctx.arc((G.keyPos.x + 0.5) * cell, (G.keyPos.y + 0.5) * cell,
+             Math.max(2.4, cell * 0.26), 0, Math.PI * 2);
+    mctx.fill();
+  }
+  /* The portal always glimmers faintly on the map — a goal worth finding. */
+  const pulse = 0.5 + 0.5 * Math.sin(now / 420);
+  mctx.fillStyle = "#ffe98a";
+  mctx.beginPath();
+  mctx.arc((G.exit.x + 0.5) * cell, (G.exit.y + 0.5) * cell,
+           Math.max(3, cell * 0.34), 0, Math.PI * 2);
+  mctx.fill();
+  mctx.strokeStyle = "rgba(255,233,138," + (0.35 + 0.4 * pulse).toFixed(2) + ")";
+  mctx.lineWidth = 1.6;
+  mctx.beginPath();
+  mctx.arc((G.exit.x + 0.5) * cell, (G.exit.y + 0.5) * cell,
+           Math.max(4.5, cell * 0.5), 0, Math.PI * 2);
+  mctx.stroke();
+
+  mctx.fillStyle = "#fff3c4";
+  mctx.strokeStyle = "#8a7226";
+  mctx.lineWidth = 1.4;
+  mctx.beginPath();
+  mctx.arc((G.rx + 0.5) * cell, (G.ry + 0.5) * cell, Math.max(3.2, cell * 0.34), 0, Math.PI * 2);
+  mctx.fill(); mctx.stroke();
+}
+
+/* ---------- main loop ---------- */
+function loop(now){
+  /* ease the rendered explorer toward its logical cell */
+  G.rx += (G.px - G.rx) * 0.32;
+  G.ry += (G.py - G.ry) * 0.32;
+  if (Math.abs(G.px - G.rx) < 0.002) G.rx = G.px;
+  if (Math.abs(G.py - G.ry) < 0.002) G.ry = G.py;
+  draw(now);
+  if (G.running) $("hudTime").textContent = fmtTime(performance.now() - G.startedAt);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- input: keyboard, mouse, touch ---------- */
+const held = new Set();
+let holdTimer = 0;
+const KEYMAP = {
+  ArrowUp:[0,-1], KeyW:[0,-1],
+  ArrowDown:[0,1], KeyS:[0,1],
+  ArrowLeft:[-1,0], KeyA:[-1,0],
+  ArrowRight:[1,0], KeyD:[1,0]
+};
+function stepHeld(){
+  const last = [...held].pop();
+  if (!last) return;
+  const [dx,dy] = KEYMAP[last];
+  tryMove(dx, dy);
+}
+document.addEventListener("keydown", e => {
+  if (e.code === "KeyP" || e.code === "Escape"){ togglePause(); return; }
+  if (e.code === "KeyR" && (G.state === "playing" || G.state === "paused")){ restartLevel(); return; }
+  if (e.code === "Enter" || e.code === "Space"){
+    if (G.state === "menu"){ startGame(); e.preventDefault(); return; }
+    if (G.state === "won" && !$("winScreen").classList.contains("hidden")){ nextLevel(); e.preventDefault(); return; }
+  }
+  if (!(e.code in KEYMAP)) return;
+  e.preventDefault();
+  if (G.state === "menu") startGame();
+  if (held.has(e.code)) return;
+  held.add(e.code);
+  stepHeld();
+  clearInterval(holdTimer);
+  holdTimer = setInterval(stepHeld, 145);
+});
+document.addEventListener("keyup", e => {
+  held.delete(e.code);
+  if (!held.size) clearInterval(holdTimer);
+});
+
+/* Click / tap a direction from the explorer to step that way; swipe too. */
+let pointerStart = null;
+board.addEventListener("pointerdown", e => {
+  pointerStart = {x:e.clientX, y:e.clientY};
+});
+board.addEventListener("pointerup", e => {
+  if (G.state === "menu"){ startGame(); pointerStart = null; return; }
+  if (G.state !== "playing" || !pointerStart) return;
+  const rect = board.getBoundingClientRect();
+  const cellPx = rect.width / G.cols;
+  const explorerX = rect.left + (G.px + 0.5) * cellPx;
+  const explorerY = rect.top + (G.py + 0.5) * cellPx;
+  const swipeX = e.clientX - pointerStart.x;
+  const swipeY = e.clientY - pointerStart.y;
+  pointerStart = null;
+  let mx, my;
+  if (Math.hypot(swipeX, swipeY) > 24){ mx = swipeX; my = swipeY; }
+  else { mx = e.clientX - explorerX; my = e.clientY - explorerY; }
+  if (Math.abs(mx) < 4 && Math.abs(my) < 4) return;
+  if (Math.abs(mx) >= Math.abs(my)) tryMove(Math.sign(mx), 0);
+  else tryMove(0, Math.sign(my));
+});
+
+document.querySelectorAll(".dpad button").forEach(btn => {
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    if (G.state === "menu") startGame();
+    const [dx,dy] = btn.dataset.dir.split(",").map(Number);
+    tryMove(dx, dy);
+  });
+});
+
+/* ---------- flow ---------- */
+function startGame(){
+  $("menuScreen").classList.add("hidden");
+  G.state = "playing";
+  flash("Find the Golden Key 🔑");
+}
+function togglePause(){
+  if (G.state === "playing"){
+    G.state = "paused";
+    if (G.running){ G.elapsed = performance.now() - G.startedAt; G.running = false; }
+    $("pauseScreen").classList.remove("hidden");
+  } else if (G.state === "paused"){
+    G.state = "playing";
+    if (G.elapsed > 0){ G.running = true; G.startedAt = performance.now() - G.elapsed; }
+    $("pauseScreen").classList.add("hidden");
+  }
+}
+function restartLevel(){
+  const score = G.score;
+  newLevel(G.level);
+  G.score = score;
+  $("winScreen").classList.add("hidden");
+  $("pauseScreen").classList.add("hidden");
+  $("menuScreen").classList.add("hidden");
+  $("hudTime").textContent = "0:00.0";
+  G.state = "playing";
+  updateHUD();
+}
+function nextLevel(){
+  newLevel(G.level + 1);
+  $("winScreen").classList.add("hidden");
+  $("hudTime").textContent = "0:00.0";
+  G.state = "playing";
+  flash("Level " + G.level + " — a deeper labyrinth…");
+  updateHUD();
+}
+function toggleFog(){
+  G.fog = !G.fog;
+  $("fogBtn").textContent = G.fog ? "🌫 Fog: on" : "🌫 Fog: off";
+  $("fogBtn").classList.toggle("on", G.fog);
+  if (!G.fog) for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++)
+    G.explored.add(x + "," + y);
+}
+function toggleSound(){
+  muted = !muted;
+  $("soundBtn").textContent = muted ? "🔇 Sound: off" : "🔊 Sound: on";
+  $("soundBtn").classList.toggle("on", !muted);
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("nextBtn").addEventListener("click", nextLevel);
+$("resumeBtn").addEventListener("click", togglePause);
+$("pauseBtn").addEventListener("click", togglePause);
+$("newBtn").addEventListener("click", () => { restartLevel(); flash("A new labyrinth rises…"); });
+$("fogBtn").addEventListener("click", toggleFog);
+$("soundBtn").addEventListener("click", toggleSound);
+
+/* ---------- boot, plus screenshot staging (?shot=start|play|win&seed=1) ---------- */
+newLevel(1);
+const shot = params.get("shot");
+if (shot === "play" || shot === "win"){
+  startGame();
+  /* walk a real path: BFS from the entrance toward the key, then onward */
+  function pathTo(tx, ty){
+    const prev = new Map();
+    const queue = [[G.px, G.py]];
+    prev.set(G.px + "," + G.py, null);
+    for (let head = 0; head < queue.length; head++){
+      const [x,y] = queue[head];
+      if (x === tx && y === ty) break;
+      for (const d of DIRS){
+        if (G.walls[y][x] & d.bit) continue;
+        const nx = x + d.dx, ny = y + d.dy;
+        const k = nx + "," + ny;
+        if (prev.has(k)) continue;
+        prev.set(k, [x,y]);
+        queue.push([nx,ny]);
+      }
+    }
+    const path = [];
+    let cur = [tx,ty];
+    while (cur){ path.unshift(cur); cur = prev.get(cur[0] + "," + cur[1]); }
+    return path;
+  }
+  function walk(path, limit){
+    const steps = path.slice(1, 1 + (limit || path.length));
+    for (const [x,y] of steps) tryMove(x - G.px, y - G.py);
+    G.rx = G.px; G.ry = G.py;
+  }
+  if (shot === "play"){
+    const toKey = pathTo(G.keyPos.x, G.keyPos.y);
+    walk(toKey, Math.max(6, Math.floor(toKey.length * 0.72)));
+    /* lift the fog for the portrait, as the Fog toggle does in play */
+    if (G.fog) toggleFog();
+    G.elapsed = 42300; G.running = true; G.startedAt = performance.now() - G.elapsed;
+    updateHUD();
+  } else {
+    walk(pathTo(G.keyPos.x, G.keyPos.y));
+    walk(pathTo(G.exit.x, G.exit.y));
+    G.elapsed = 58700;
+    if (G.state !== "won"){ G.hasKey = true; winLevel(); }
+    $("winTime").textContent = fmtTime(58700);
+    $("winScreen").classList.remove("hidden");
+  }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
